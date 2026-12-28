@@ -33,6 +33,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -67,7 +69,7 @@ fun ReaderScreen(model: ReaderModel, save: () -> Unit) {
     val page = model.page
     val view = remember(page) { Viewport() }
     BackHandler(page != null && (view.scale > 1f || page.document != Document.Guide)) {
-        if (view.scale > 1f) view.zoomTo(1f) else model.returnToGuide()
+        if (view.scale > 1f) view.zoomTo(1f) else model.previousDocument()
     }
     BoxWithConstraints(Modifier.fillMaxSize().background(Paper).safeDrawingPadding()) {
         val short = maxHeight < 500.dp
@@ -83,6 +85,7 @@ fun ReaderScreen(model: ReaderModel, save: () -> Unit) {
                 }
             }
             if (page != null) {
+                if (page.document == Document.Edition) ClaimButton(model::showNotice)
                 Box(Modifier.fillMaxWidth().height(3.dp).background(Hairline)) {
                     Box(Modifier.fillMaxHeight().fillMaxWidth((page.index + 1f) / page.count).background(Sun))
                 }
@@ -95,7 +98,6 @@ fun ReaderScreen(model: ReaderModel, save: () -> Unit) {
 @Composable
 private fun Toolbar(model: ReaderModel, save: () -> Unit, short: Boolean) {
     val page = model.page
-    val edition = page?.document == Document.Edition
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = if (short) 1.dp else 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -107,7 +109,7 @@ private fun Toolbar(model: ReaderModel, save: () -> Unit, short: Boolean) {
                     .background(Sun, RoundedCornerShape(13.dp)).padding(3.dp),
             )
         } else {
-            ToolButton(Glyph.Back, "Volver al documento anterior") { model.returnToGuide() }
+            ToolButton(Glyph.Back, "Volver al documento anterior") { model.previousDocument() }
         }
         Column(Modifier.weight(1f).padding(start = 5.dp, end = 3.dp)) {
             Text(stringResource(R.string.app_name), fontSize = 18.sp, fontWeight = FontWeight.Bold, letterSpacing = (-.6).sp,
@@ -115,12 +117,50 @@ private fun Toolbar(model: ReaderModel, save: () -> Unit, short: Boolean) {
             Text(page?.title ?: "Abriendo…", fontSize = 13.sp, color = Grey, lineHeight = 18.sp,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        if (edition) {
+        if (page != null && page.document != Document.Guide) {
             Action("Guardar", Glyph.Save, compact = true, click = save)
         } else if (page != null) {
             GuideIndex(page.index, model::turnTo)
         }
     }
+}
+
+@Composable
+private fun ClaimButton(openNotice: () -> Unit) {
+    var step by rememberSaveable { mutableIntStateOf(0) }
+    TextButton(onClick = { step = 1 }) {
+        Text("MihuraGate · Reclamar daños", fontWeight = FontWeight.Bold)
+    }
+    if (step == 0) return
+    val joined = step == 2
+    AlertDialog(
+        onDismissRequest = { step = 0 },
+        containerColor = Paper,
+        title = { Text(if (joined) "Entrega fallida" else "MihuraGate") },
+        text = {
+            Text(
+                if (joined) {
+                    "Adhesión registrada en esta simulación. El burofax va dirigido a Mihura.\n\n" +
+                        "Mihura no puede abrirlo. Su lector solo abre los PDF que vienen con la aplicación.\n\n" +
+                        "Así que se lo hemos metido en la aplicación."
+                } else {
+                    "Demanda colectiva de afectados por el «ya casi está».\n\n" +
+                        "Si llegaste a pensar qué PDF ibas a abrir primero, tienes derecho a indemnización.\n\n" +
+                        "Es una parodia. No se recogen datos ni se envía nada."
+                },
+            )
+        },
+        confirmButton = {
+            if (joined) {
+                TextButton(onClick = { step = 0; openNotice() }) { Text("Abrir burofax") }
+            } else {
+                TextButton(onClick = { step = 2 }) { Text("Adherirme y simular envío") }
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = { step = 0 }) { Text(if (joined) "Cerrar" else "Yo aún le creo") }
+        },
+    )
 }
 
 @Composable

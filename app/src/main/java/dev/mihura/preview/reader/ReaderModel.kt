@@ -73,6 +73,12 @@ class ReaderModel(app: Application) : AndroidViewModel(app) {
         open(Document.Edition)
     }
 
+    fun showNotice() = open(Document.Notice)
+
+    fun previousDocument() {
+        if (page?.document == Document.Notice) showDiploma() else returnToGuide()
+    }
+
     fun returnToGuide() {
         open(Document.Guide, if (page?.document == Document.Edition) FINAL_PAGE_INDEX else 0)
     }
@@ -102,21 +108,22 @@ class ReaderModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun saveEdition(uri: Uri) {
+    fun saveCopy(uri: Uri, document: Document) {
+        val name = if (document == Document.Notice) "burofax" else "diploma"
         viewModelScope.launch {
             val app = getApplication<Application>()
             try {
                 withContext(Dispatchers.IO) {
                     require(uri.scheme == "content")
                     checkNotNull(app.contentResolver.openOutputStream(uri, "wt")).use { output ->
-                        app.assets.open(Document.Edition.file).use { it.copyTo(output) }
+                        app.assets.open(document.file).use { it.copyTo(output) }
                     }
                 }
-                message = "Diploma guardado"
+                message = if (document == Document.Notice) "Burofax guardado" else "Diploma guardado"
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
-                message = "No se ha podido guardar el diploma."
+                message = "No se ha podido guardar el $name."
             }
         }
     }

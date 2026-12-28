@@ -97,6 +97,29 @@ class ReaderTest {
         checkGuidePage(1)
     }
 
+    @Test fun collectiveClaimOpensNoticeAndReturnsToDiploma() {
+        checkGuidePage(1)
+        ui.onNodeWithText("MihuraGate · Reclamar daños").assertDoesNotExist()
+        ui.onNodeWithText("Índice").performClick()
+        ui.onNodeWithText("Ahora sí").performClick()
+        waitFor("Ver mi diploma")
+        ui.onNodeWithText("Ver mi diploma").performScrollTo().performClick()
+        waitFor("1 / 1")
+        ui.onNodeWithText("MihuraGate · Reclamar daños").performClick()
+        ui.onNodeWithText("Yo aún le creo").performClick()
+        ui.onNodeWithText("MihuraGate · Reclamar daños").performClick()
+        ui.onNodeWithText("Adherirme y simular envío").performClick()
+        ui.onNodeWithText("Entrega fallida").assertIsDisplayed()
+        ui.onNodeWithText("Abrir burofax").performClick()
+        waitFor("Burofax MihuraGate.pdf")
+        ui.onNodeWithText("Guardar").assertIsDisplayed()
+        ui.onNodeWithText("MihuraGate · Reclamar daños").assertDoesNotExist()
+        ui.onNodeWithContentDescription("Volver al documento anterior").performClick()
+        waitFor("Diploma de inocente.pdf")
+        ui.onNodeWithContentDescription("Volver al documento anterior").performClick()
+        checkGuidePage(4)
+    }
+
     @Test fun jumpReplayAndReturnFromDiploma() {
         checkGuidePage(1)
         ui.onNodeWithContentDescription("Ir a la página").performClick()

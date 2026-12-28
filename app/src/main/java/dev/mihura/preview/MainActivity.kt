@@ -29,6 +29,7 @@ import androidx.lifecycle.compose.currentStateAsState
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.mihura.preview.edition.Opening
 import dev.mihura.preview.edition.OpeningSound
+import dev.mihura.preview.pdf.Document
 import dev.mihura.preview.reader.ReaderModel
 import dev.mihura.preview.reader.ReaderScreen
 import dev.mihura.preview.ui.Ink
@@ -55,7 +56,10 @@ private fun ReaderApp(model: ReaderModel = viewModel()) {
     val playing = model.playing
     val audio = remember { OpeningSound(context.applicationContext) }
     val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
-        if (uri != null) model.saveEdition(uri)
+        if (uri != null) model.saveCopy(uri, Document.Edition)
+    }
+    val saveNotice = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
+        if (uri != null) model.saveCopy(uri, Document.Notice)
     }
 
     LaunchedEffect(model.message) {
@@ -69,7 +73,10 @@ private fun ReaderApp(model: ReaderModel = viewModel()) {
         Box(if (playing) Modifier.clearAndSetSemantics { } else Modifier) {
             ReaderScreen(
                 model,
-                save = { save.launch("Diploma-${context.getString(R.string.app_name)}.pdf") },
+                save = {
+                    if (model.page?.document == Document.Notice) saveNotice.launch(Document.Notice.title)
+                    else save.launch("Diploma-${context.getString(R.string.app_name)}.pdf")
+                },
             )
         }
         if (playing) key(model.run) {
